@@ -20,25 +20,21 @@ st.set_page_config(
 st.markdown("""
 <style>
 
-/* Main background */
 .stApp {
     background: #F6F7F3;
     color: #263B3A;
 }
 
-/* Hide Streamlit branding */
 #MainMenu, footer, header {
     visibility: hidden;
 }
 
-/* Main content */
 .block-container {
     max-width: 1100px;
     padding-top: 3rem;
     padding-bottom: 4rem;
 }
 
-/* Typography */
 h1, h2, h3 {
     color: #203B3A !important;
     letter-spacing: -0.7px;
@@ -48,7 +44,8 @@ p, label {
     color: #667B77 !important;
 }
 
-/* Header */
+/* HERO */
+
 .hero {
     padding: 35px 40px;
     background: #203B3A;
@@ -78,7 +75,8 @@ p, label {
     margin-bottom: 12px;
 }
 
-/* Tabs */
+/* TABS */
+
 .stTabs [data-baseweb="tab-list"] {
     gap: 10px;
     background: #EAEDE7;
@@ -92,7 +90,7 @@ p, label {
     border-radius: 8px;
     color: #60736D;
     font-weight: 600;
-    padding: 0 20px;
+    padding: 0 15px;
 }
 
 .stTabs [aria-selected="true"] {
@@ -100,7 +98,8 @@ p, label {
     color: #203B3A !important;
 }
 
-/* Input fields */
+/* INPUTS */
+
 .stNumberInput input {
     background: #FFFFFF !important;
     border: 1px solid #DCE3DC !important;
@@ -116,32 +115,8 @@ p, label {
     color: #60736D !important;
 }
 
-/* Input cards */
-.input-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8E1;
-    border-radius: 14px;
-    padding: 22px 24px 10px;
-    margin: 18px 0;
-}
+/* BUTTONS */
 
-/* Section labels */
-.section-label {
-    font-size: 11px;
-    letter-spacing: 2px;
-    font-weight: 700;
-    color: #79948A;
-    margin-bottom: 5px;
-}
-
-.section-heading {
-    font-size: 23px;
-    font-weight: 650;
-    color: #203B3A;
-    margin-bottom: 5px;
-}
-
-/* Buttons */
 .stButton button {
     background: #315E56 !important;
     color: white !important;
@@ -155,11 +130,11 @@ p, label {
 
 .stButton button:hover {
     background: #203F39 !important;
-    border: none !important;
     transform: translateY(-1px);
 }
 
-/* Result cards */
+/* RESULTS */
+
 .result-card {
     background: #FFFFFF;
     border: 1px solid #E0E8DF;
@@ -189,7 +164,8 @@ p, label {
     font-size: 12px;
 }
 
-/* Final answer */
+/* FINAL PRESCRIPTION */
+
 .final-card {
     background: #E8EFE8;
     border: 1px solid #D4E2D5;
@@ -218,16 +194,26 @@ p, label {
     margin-top: 8px;
 }
 
-/* Dividers */
+/* SECTION HEADERS */
+
+.section-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    color: #79948A;
+    margin-bottom: 5px;
+}
+
+.section-heading {
+    font-size: 23px;
+    font-weight: 650;
+    color: #203B3A;
+    margin-bottom: 5px;
+}
+
 hr {
     border-color: #E0E7DF !important;
     margin: 30px 0 !important;
-}
-
-/* Captions */
-.caption {
-    color: #91A29A;
-    font-size: 12px;
 }
 
 </style>
@@ -242,10 +228,11 @@ def sphero_to_vectors(sphere, cyl, axis):
 
     a = math.radians(axis)
 
+    # Spherical equivalent
     m = sphere + (cyl / 2)
 
+    # Power vectors
     j0 = (-cyl / 2) * math.cos(2 * a)
-
     j45 = (-cyl / 2) * math.sin(2 * a)
 
     return m, j0, j45
@@ -256,7 +243,6 @@ def vectors_to_sphero(m, j0, j45):
     magnitude = math.sqrt(j0**2 + j45**2)
 
     sphere = m + magnitude
-
     cyl = -2 * magnitude
 
     if magnitude < 1e-12:
@@ -297,27 +283,61 @@ def section_header(eyebrow, heading, description):
     """, unsafe_allow_html=True)
 
 
+def display_sphero_results(sphere, cyl, axis):
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        result_card("SPHERE", f"{sphere:+.2f}", "Diopters")
+
+    with c2:
+        result_card("CYLINDER", f"{cyl:.2f}", "Diopters")
+
+    with c3:
+        result_card("AXIS", f"{axis:.2f}°", "Degrees")
+
+
+def display_vector_results(m, j0, j45):
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        result_card("M", f"{m:.4f}", "Spherical equivalent")
+
+    with c2:
+        result_card("J0", f"{j0:.4f}", "Horizontal component")
+
+    with c3:
+        result_card("J45", f"{j45:.4f}", "Oblique component")
+
+
 # ==========================================
 # HERO HEADER
 # ==========================================
 
 st.markdown("""
 <div class="hero">
-    <div class="eyebrow">OPTICAL CALCULATIONS / POWER VECTORS</div>
+    <div class="eyebrow">
+        OPTICAL CALCULATIONS / POWER VECTORS
+    </div>
     <h1>Optic<span style="color:#A8C5B0;">.</span></h1>
-    <p>A precision workspace for sphero-cylinder and power vector calculations.</p>
+    <p>
+        A precision workspace for sphero-cylinder
+        and power vector calculations.
+    </p>
 </div>
 """, unsafe_allow_html=True)
 
 
 # ==========================================
-# CALCULATOR TABS
+# FOUR CALCULATOR TABS
 # ==========================================
 
-tab1, tab2, tab3 = st.tabs([
-    "01  ·  Sphero → Vectors",
-    "02  ·  Vectors → Sphero",
-    "03  ·  Compare Prescriptions"
+tab1, tab2, tab3, tab4 = st.tabs([
+    "01 · Sphero → Vectors",
+    "02 · Vectors → Sphero",
+    "03 · Subtract Prescriptions",
+    "04 · Add Prescriptions"
 ])
 
 
@@ -364,15 +384,15 @@ with tab1:
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        if st.button("Calculate Power Vectors  →",
-                     key="tab1_button",
-                     use_container_width=True):
+        if st.button(
+            "Calculate Power Vectors →",
+            key="tab1_button",
+            use_container_width=True
+        ):
 
-            m, j0, j45 = sphero_to_vectors(
+            st.session_state["tab1_results"] = sphero_to_vectors(
                 sphere, cyl, axis
             )
-
-            st.session_state["tab1_results"] = (m, j0, j45)
 
     if "tab1_results" in st.session_state:
 
@@ -386,16 +406,7 @@ with tab1:
             "Your prescription expressed in M, J0, and J45."
         )
 
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            result_card("M", f"{m:.4f}", "Spherical equivalent")
-
-        with c2:
-            result_card("J0", f"{j0:.4f}", "Horizontal component")
-
-        with c3:
-            result_card("J45", f"{j45:.4f}", "Oblique component")
+        display_vector_results(m, j0, j45)
 
 
 # ==========================================
@@ -442,9 +453,11 @@ with tab2:
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        if st.button("Calculate Prescription  →",
-                     key="tab2_button",
-                     use_container_width=True):
+        if st.button(
+            "Calculate Prescription →",
+            key="tab2_button",
+            use_container_width=True
+        ):
 
             st.session_state["tab2_results"] = vectors_to_sphero(
                 m, j0, j45
@@ -462,109 +475,117 @@ with tab2:
             "Your vector components converted into standard notation."
         )
 
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            result_card("SPHERE", f"{sphere:+.2f}", "Diopters")
-
-        with c2:
-            result_card("CYLINDER", f"{cyl:.2f}", "Diopters")
-
-        with c3:
-            result_card("AXIS", f"{axis:.2f}°", "Degrees")
-
-        st.markdown("""
-        <div class="final-card">
-            <div class="final-label">FINAL PRESCRIPTION</div>
-            <div class="final-value">
-                Sphere &nbsp; Cylinder × Axis
-            </div>
-            <div class="final-subtitle">
-                Displayed in minus-cylinder notation.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        display_sphero_results(sphere, cyl, axis)
 
 
 # ==========================================
-# TAB 3: COMPARE PRESCRIPTIONS
+# SHARED PRESCRIPTION INPUTS FOR TABS 3 & 4
+# ==========================================
+
+def prescription_inputs(prefix):
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        sphere = st.number_input(
+            f"Sphere {prefix}",
+            value=-2.00,
+            step=0.25,
+            key=f"{prefix}_sphere"
+        )
+
+    with c2:
+        cyl = st.number_input(
+            f"Cylinder {prefix}",
+            value=-1.00,
+            step=0.25,
+            key=f"{prefix}_cyl"
+        )
+
+    with c3:
+        axis = st.number_input(
+            f"Axis {prefix}",
+            min_value=0,
+            max_value=180,
+            value=45,
+            key=f"{prefix}_axis"
+        )
+
+    return sphere, cyl, axis
+
+
+# ==========================================
+# SHARED RESULTS FOR TABS 3 & 4
+# ==========================================
+
+def display_combined_results(results, operation):
+
+    m_value, j0_value, j45_value, sphere, cyl, axis = results
+
+    st.divider()
+
+    section_header(
+        "STEP 01 / VECTOR " + operation.upper(),
+        "Intermediate Results",
+        f"Prescription 1 {operation} Prescription 2."
+    )
+
+    display_vector_results(m_value, j0_value, j45_value)
+
+    st.divider()
+
+    section_header(
+        "STEP 02 / RECONVERSION",
+        "Final Prescription",
+        "The resulting vector expressed as a sphero-cylinder."
+    )
+
+    display_sphero_results(sphere, cyl, axis)
+
+    st.markdown(f"""
+    <div class="final-card">
+        <div class="final-label">FINAL PRESCRIPTION</div>
+        <div class="final-value">
+            {sphere:+.2f} &nbsp; {cyl:.2f}
+            <span style="color:#648174;"> × </span>
+            {axis:.2f}°
+        </div>
+        <div class="final-subtitle">
+            Minus-cylinder notation · Prescription 1 {operation} Prescription 2
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# ==========================================
+# TAB 3: SUBTRACT PRESCRIPTIONS
 # ==========================================
 
 with tab3:
 
     section_header(
         "CALCULATOR 03",
-        "Prescription Difference",
+        "Subtract Prescriptions",
         "Subtract two prescriptions using their power vector representations."
     )
 
     with st.container(border=True):
 
         st.markdown("**PRESCRIPTION 1**")
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            sphere1 = st.number_input(
-                "Sphere 1",
-                value=-2.00,
-                step=0.25,
-                key="t3_s1"
-            )
-
-        with c2:
-            cyl1 = st.number_input(
-                "Cylinder 1",
-                value=-1.00,
-                step=0.25,
-                key="t3_c1"
-            )
-
-        with c3:
-            axis1 = st.number_input(
-                "Axis 1",
-                min_value=0,
-                max_value=180,
-                value=45,
-                key="t3_a1"
-            )
+        sphere1, cyl1, axis1 = prescription_inputs("t3_p1")
 
         st.divider()
 
         st.markdown("**PRESCRIPTION 2**")
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            sphere2 = st.number_input(
-                "Sphere 2",
-                value=-1.00,
-                step=0.25,
-                key="t3_s2"
-            )
-
-        with c2:
-            cyl2 = st.number_input(
-                "Cylinder 2",
-                value=-0.50,
-                step=0.25,
-                key="t3_c2"
-            )
-
-        with c3:
-            axis2 = st.number_input(
-                "Axis 2",
-                min_value=0,
-                max_value=180,
-                value=90,
-                key="t3_a2"
-            )
+        sphere2, cyl2, axis2 = prescription_inputs("t3_p2")
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        if st.button("Calculate Difference  →",
-                     key="tab3_button",
-                     use_container_width=True):
+        if st.button(
+            "Subtract Prescriptions →",
+            key="tab3_button",
+            use_container_width=True
+        ):
 
             # Convert both prescriptions
             m1, j01, j451 = sphero_to_vectors(
@@ -580,7 +601,7 @@ with tab3:
             j0_diff = j01 - j02
             j45_diff = j451 - j452
 
-            # Convert difference back
+            # Convert back to sphero-cylinder
             sphere_diff, cyl_diff, axis_diff = vectors_to_sphero(
                 m_diff, j0_diff, j45_diff
             )
@@ -592,62 +613,72 @@ with tab3:
 
     if "tab3_results" in st.session_state:
 
-        (
-            m_diff, j0_diff, j45_diff,
-            sphere_diff, cyl_diff, axis_diff
-        ) = st.session_state["tab3_results"]
+        display_combined_results(
+            st.session_state["tab3_results"],
+            "−"
+        )
+
+
+# ==========================================
+# TAB 4: ADD PRESCRIPTIONS
+# ==========================================
+
+with tab4:
+
+    section_header(
+        "CALCULATOR 04",
+        "Add Prescriptions",
+        "Combine two prescriptions using their power vector representations."
+    )
+
+    with st.container(border=True):
+
+        st.markdown("**PRESCRIPTION 1**")
+        sphere1, cyl1, axis1 = prescription_inputs("t4_p1")
 
         st.divider()
 
-        section_header(
-            "STEP 01 / VECTOR SUBTRACTION",
-            "Intermediate Results",
-            "Prescription 1 minus Prescription 2."
+        st.markdown("**PRESCRIPTION 2**")
+        sphere2, cyl2, axis2 = prescription_inputs("t4_p2")
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        if st.button(
+            "Add Prescriptions →",
+            key="tab4_button",
+            use_container_width=True
+        ):
+
+            # Convert both prescriptions
+            m1, j01, j451 = sphero_to_vectors(
+                sphere1, cyl1, axis1
+            )
+
+            m2, j02, j452 = sphero_to_vectors(
+                sphere2, cyl2, axis2
+            )
+
+            # Add vectors
+            m_sum = m1 + m2
+            j0_sum = j01 + j02
+            j45_sum = j451 + j452
+
+            # Convert back to sphero-cylinder
+            sphere_sum, cyl_sum, axis_sum = vectors_to_sphero(
+                m_sum, j0_sum, j45_sum
+            )
+
+            st.session_state["tab4_results"] = (
+                m_sum, j0_sum, j45_sum,
+                sphere_sum, cyl_sum, axis_sum
+            )
+
+    if "tab4_results" in st.session_state:
+
+        display_combined_results(
+            st.session_state["tab4_results"],
+            "+"
         )
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            result_card("M DIFFERENCE", f"{m_diff:.4f}")
-
-        with c2:
-            result_card("J0 DIFFERENCE", f"{j0_diff:.4f}")
-
-        with c3:
-            result_card("J45 DIFFERENCE", f"{j45_diff:.4f}")
-
-        st.divider()
-
-        section_header(
-            "STEP 02 / RECONVERSION",
-            "Final Prescription",
-            "The resulting vector difference expressed as a prescription."
-        )
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            result_card("SPHERE", f"{sphere_diff:+.2f}", "Diopters")
-
-        with c2:
-            result_card("CYLINDER", f"{cyl_diff:.2f}", "Diopters")
-
-        with c3:
-            result_card("AXIS", f"{axis_diff:.2f}°", "Degrees")
-
-        st.markdown(f"""
-        <div class="final-card">
-            <div class="final-label">PRESCRIPTION DIFFERENCE</div>
-            <div class="final-value">
-                {sphere_diff:+.2f} &nbsp; {cyl_diff:.2f}
-                <span style="color:#648174;"> × </span>
-                {axis_diff:.2f}°
-            </div>
-            <div class="final-subtitle">
-                Minus-cylinder notation · Prescription 1 − Prescription 2
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
 
 
 # ==========================================
@@ -657,8 +688,12 @@ with tab3:
 st.markdown("""
 <br><br>
 <hr>
-<div style="text-align:center; color:#9BAAA1; font-size:11px;
-            letter-spacing:2px;">
+<div style="
+    text-align:center;
+    color:#9BAAA1;
+    font-size:11px;
+    letter-spacing:2px;
+">
     OPTIC · POWER VECTOR CALCULATOR
     <br><br>
     SPHERE · CYLINDER · AXIS · J0 · J45
