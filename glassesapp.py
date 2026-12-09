@@ -2,6 +2,588 @@
 import streamlit as st
 import math
 
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
+
+st.set_page_config(
+    page_title="Optical Power Calculator",
+    page_icon="👁️",
+    layout="wide"
+)
+
+# --------------------------------------------------
+# CUSTOM DESIGN
+# --------------------------------------------------
+
+st.markdown("""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+    .stApp {
+        background-color: #F7F8F5;
+        color: #243746;
+        font-family: 'DM Sans', sans-serif;
+    }
+
+    h1, h2, h3 {
+        font-family: 'Playfair Display', serif !important;
+        color: #193747 !important;
+    }
+
+    .main-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 42px;
+        font-weight: 600;
+        color: #193747;
+        margin-bottom: 4px;
+    }
+
+    .subtitle {
+        color: #71817D;
+        font-size: 15px;
+        margin-bottom: 30px;
+    }
+
+    .section-label {
+        color: #8A9B8B;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin-bottom: 5px;
+    }
+
+    .result-card {
+        background: #FFFFFF;
+        border: 1px solid #E4EAE4;
+        border-radius: 14px;
+        padding: 22px;
+        margin: 8px 0;
+    }
+
+    .result-label {
+        color: #82918A;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 7px;
+    }
+
+    .result-value {
+        color: #193747;
+        font-size: 27px;
+        font-weight: 600;
+    }
+
+    .result-unit {
+        color: #82918A;
+        font-size: 13px;
+    }
+
+    .stButton > button {
+        background-color: #244B50;
+        color: white;
+        border-radius: 9px;
+        border: none;
+        padding: 10px 25px;
+        font-weight: 600;
+        width: 100%;
+    }
+
+    .stButton > button:hover {
+        background-color: #376B68;
+        color: white;
+    }
+
+    div[data-baseweb="tab-list"] {
+        gap: 8px;
+    }
+
+    button[data-baseweb="tab"] {
+        background-color: #EDF1EC;
+        border-radius: 8px 8px 0 0;
+        padding: 12px 20px;
+    }
+
+    button[data-baseweb="tab"][aria-selected="true"] {
+        background-color: #244B50;
+        color: white;
+    }
+
+    div[data-testid="stNumberInput"] input {
+        border-radius: 8px;
+    }
+
+    hr {
+        border-color: #E2E8E1;
+    }
+
+    .footer {
+        color: #9AA69E;
+        font-size: 12px;
+        text-align: center;
+        padding-top: 35px;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# CALCULATION FUNCTIONS
+# --------------------------------------------------
+
+def sphero_to_vectors(sphere, cylinder, axis):
+    """
+    Converts sphere, cylinder, and axis into
+    M, J0, and J45 power vectors.
+    """
+
+    angle = math.radians(2 * axis)
+
+    m = sphere + cylinder / 2
+
+    j0 = (-cylinder / 2) * math.cos(angle)
+    j45 = (-cylinder / 2) * math.sin(angle)
+
+    return m, j0, j45
+
+
+def vectors_to_sphero(m, j0, j45):
+    """
+    Converts M, J0, and J45 into
+    sphere, cylinder, and axis.
+    """
+
+    magnitude = math.sqrt(j0**2 + j45**2)
+
+    sphere = m + magnitude
+    cylinder = -2 * magnitude
+
+    if abs(j0) < 1e-10 and abs(j45) < 1e-10:
+        axis = 0.0
+    else:
+        axis = (0.5 * math.degrees(math.atan2(j45, j0))) % 180
+
+    return sphere, cylinder, axis
+
+
+# --------------------------------------------------
+# DISPLAY HELPERS
+# --------------------------------------------------
+
+def section_header(step, title, description):
+    st.markdown(f"""
+        <div style="margin-top:25px; margin-bottom:15px;">
+            <div class="section-label">{step}</div>
+            <h3 style="margin:0;">{title}</h3>
+            <div style="color:#82918A; font-size:14px;">{description}</div>
+        </div>
+    """, unsafe_allow_html=True)
+
+
+def result_card(label, value, unit=""):
+    st.markdown(f"""
+        <div class="result-card">
+            <div class="result-label">{label}</div>
+            <div class="result-value">{value}</div>
+            <div class="result-unit">{unit}</div>
+        </div>
+    """, unsafe_allow_html=True)
+
+
+def display_vector_results(m, j0, j45):
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        result_card("M", f"{m:.2f}", "Diopters")
+
+    with col2:
+        result_card("J0", f"{j0:.2f}", "Diopters")
+
+    with col3:
+        result_card("J45", f"{j45:.2f}", "Diopters")
+
+
+def display_sphero_results(sphere, cylinder, axis):
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        result_card("Sphere", f"{sphere:.2f}", "Diopters")
+
+    with col2:
+        result_card("Cylinder", f"{cylinder:.2f}", "Diopters")
+
+    with col3:
+        result_card("Axis", f"{axis:.1f}°", "Degrees")
+
+
+# --------------------------------------------------
+# PRESCRIPTION INPUTS
+# --------------------------------------------------
+
+def prescription_inputs(prefix, title):
+    """
+    The prefix is used only for unique widget keys.
+    It will NOT appear in the visible field labels.
+    """
+
+    st.markdown(f"#### {title}")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        sphere = st.number_input(
+            "Sphere",
+            value=0.0,
+            step=0.25,
+            format="%.2f",
+            key=f"{prefix}_sphere"
+        )
+
+    with col2:
+        cylinder = st.number_input(
+            "Cylinder",
+            value=0.0,
+            step=0.25,
+            format="%.2f",
+            key=f"{prefix}_cylinder"
+        )
+
+    with col3:
+        axis = st.number_input(
+            "Axis",
+            min_value=0,
+            max_value=180,
+            value=0,
+            step=1,
+            key=f"{prefix}_axis"
+        )
+
+    return sphere, cylinder, axis
+
+
+# --------------------------------------------------
+# COMBINED PRESCRIPTION RESULTS
+# --------------------------------------------------
+
+def display_combined_results(results, operation):
+
+    m1, j01, j451 = results["vector1"]
+    m2, j02, j452 = results["vector2"]
+
+    final_m, final_j0, final_j45 = results["final_vector"]
+    final_s, final_c, final_a = results["final_sphero"]
+
+    symbol = operation
+
+    section_header(
+        "STEP 01",
+        "Prescription Vectors",
+        "Each prescription converted into power vectors."
+    )
+
+    st.markdown("**Prescription 1**")
+    display_vector_results(m1, j01, j451)
+
+    st.markdown("**Prescription 2**")
+    display_vector_results(m2, j02, j452)
+
+    section_header(
+        "STEP 02",
+        "Combined Vector",
+        f"Prescription 1 {symbol} Prescription 2"
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        result_card(
+            "M",
+            f"{m1:.2f} {symbol} {m2:.2f} = {final_m:.2f}",
+            "Diopters"
+        )
+
+    with col2:
+        result_card(
+            "J0",
+            f"{j01:.2f} {symbol} {j02:.2f} = {final_j0:.2f}",
+            "Diopters"
+        )
+
+    with col3:
+        result_card(
+            "J45",
+            f"{j451:.2f} {symbol} {j452:.2f} = {final_j45:.2f}",
+            "Diopters"
+        )
+
+    section_header(
+        "STEP 03",
+        "Final Prescription",
+        "Combined vector converted back into sphere, cylinder, and axis."
+    )
+
+    display_sphero_results(final_s, final_c, final_a)
+
+
+# --------------------------------------------------
+# HEADER
+# --------------------------------------------------
+
+st.markdown("""
+<div style="margin-bottom:30px;">
+    <div class="main-title">Optical Power Calculator</div>
+    <div class="subtitle">
+        Precision sphero-cylindrical calculations using power vectors.
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# TABS
+# --------------------------------------------------
+
+tab1, tab2, tab3, tab4 = st.tabs([
+    "Sphero → Vectors",
+    "Vectors → Sphero",
+    "Subtract Prescriptions",
+    "Add Prescriptions"
+])
+
+
+# ==================================================
+# TAB 1: SPHERO TO VECTORS
+# ==================================================
+
+with tab1:
+
+    section_header(
+        "01 / CONVERSION",
+        "Sphero-Cylinder to Power Vectors",
+        "Enter a prescription to calculate M, J0, and J45."
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        sphere1 = st.number_input(
+            "Sphere",
+            value=0.0,
+            step=0.25,
+            format="%.2f",
+            key="t1_sphere"
+        )
+
+    with col2:
+        cylinder1 = st.number_input(
+            "Cylinder",
+            value=0.0,
+            step=0.25,
+            format="%.2f",
+            key="t1_cylinder"
+        )
+
+    with col3:
+        axis1 = st.number_input(
+            "Axis",
+            min_value=0,
+            max_value=180,
+            value=0,
+            step=1,
+            key="t1_axis"
+        )
+
+    if st.button("Calculate Vectors", key="calculate_tab1"):
+
+        m, j0, j45 = sphero_to_vectors(
+            sphere1, cylinder1, axis1
+        )
+
+        st.session_state["tab1_results"] = (m, j0, j45)
+
+    if "tab1_results" in st.session_state:
+
+        section_header(
+            "RESULT",
+            "Power Vector Components",
+            "Your calculated vector values."
+        )
+
+        display_vector_results(*st.session_state["tab1_results"])
+
+
+# ==================================================
+# TAB 2: VECTORS TO SPHERO
+# ==================================================
+
+with tab2:
+
+    section_header(
+        "02 / CONVERSION",
+        "Power Vectors to Sphero-Cylinder",
+        "Enter M, J0, and J45 to calculate the prescription."
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        m2 = st.number_input(
+            "M",
+            value=0.0,
+            step=0.25,
+            format="%.2f",
+            key="t2_m"
+        )
+
+    with col2:
+        j02 = st.number_input(
+            "J0",
+            value=0.0,
+            step=0.25,
+            format="%.2f",
+            key="t2_j0"
+        )
+
+    with col3:
+        j452 = st.number_input(
+            "J45",
+            value=0.0,
+            step=0.25,
+            format="%.2f",
+            key="t2_j45"
+        )
+
+    if st.button("Calculate Prescription", key="calculate_tab2"):
+
+        st.session_state["tab2_results"] = vectors_to_sphero(
+            m2, j02, j452
+        )
+
+    if "tab2_results" in st.session_state:
+
+        section_header(
+            "RESULT",
+            "Sphero-Cylindrical Prescription",
+            "Your calculated prescription in minus-cylinder notation."
+        )
+
+        display_sphero_results(*st.session_state["tab2_results"])
+
+
+# ==================================================
+# TAB 3: SUBTRACT PRESCRIPTIONS
+# ==================================================
+
+with tab3:
+
+    section_header(
+        "03 / COMBINATION",
+        "Subtract Two Prescriptions",
+        "Convert both prescriptions into vectors, then subtract their components."
+    )
+
+    prescription1 = prescription_inputs(
+        "t3_p1", "Prescription 1"
+    )
+
+    st.divider()
+
+    prescription2 = prescription_inputs(
+        "t3_p2", "Prescription 2"
+    )
+
+    st.markdown("")
+
+    if st.button("Subtract Prescriptions", key="calculate_tab3"):
+
+        vector1 = sphero_to_vectors(*prescription1)
+        vector2 = sphero_to_vectors(*prescription2)
+
+        final_vector = tuple(
+            a - b for a, b in zip(vector1, vector2)
+        )
+
+        final_sphero = vectors_to_sphero(*final_vector)
+
+        st.session_state["tab3_results"] = {
+            "vector1": vector1,
+            "vector2": vector2,
+            "final_vector": final_vector,
+            "final_sphero": final_sphero
+        }
+
+    if "tab3_results" in st.session_state:
+
+        display_combined_results(
+            st.session_state["tab3_results"],
+            "−"
+        )
+
+
+# ==================================================
+# TAB 4: ADD PRESCRIPTIONS
+# ==================================================
+
+with tab4:
+
+    section_header(
+        "04 / COMBINATION",
+        "Add Two Prescriptions",
+        "Convert both prescriptions into vectors, then add their components."
+    )
+
+    prescription1 = prescription_inputs(
+        "t4_p1", "Prescription 1"
+    )
+
+    st.divider()
+
+    prescription2 = prescription_inputs(
+        "t4_p2", "Prescription 2"
+    )
+
+    st.markdown("")
+
+    if st.button("Add Prescriptions", key="calculate_tab4"):
+
+        vector1 = sphero_to_vectors(*prescription1)
+        vector2 = sphero_to_vectors(*prescription2)
+
+        final_vector = tuple(
+            a + b for a, b in zip(vector1, vector2)
+        )
+
+        final_sphero = vectors_to_sphero(*final_vector)
+
+        st.session_state["tab4_results"] = {
+            "vector1": vector1,
+            "vector2": vector2,
+            "final_vector": final_vector,
+            "final_sphero": final_sphero
+        }
+
+    if "tab4_results" in st.session_state:
+
+        display_combined_results(
+            st.session_state["tab4_results"],
+            "+"
+        )
+
+
+# --------------------------------------------------
+# FOOTER
+# --------------------------------------------------
+
+st.markdown("""
+<div class="footer">
+    OPTICAL POWER CALCULATOR · POWER VECTOR MATHEMATICS
+</div>
+""", unsafe_allow_html=True)
+
+import streamlit as st
+import math
+
 # ==========================================
 # PAGE CONFIG
 # ==========================================
