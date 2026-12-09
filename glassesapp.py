@@ -572,12 +572,12 @@ with tab3:
     with st.container(border=True):
 
         st.markdown("**PRESCRIPTION 1**")
-        sphere1, cyl1, axis1 = prescription_inputs("")
+        sphere1, cyl1, axis1 = prescription_inputs("t3_p1")
 
         st.divider()
 
         st.markdown("**PRESCRIPTION 2**")
-        sphere2, cyl2, axis2 = prescription_inputs("")
+        sphere2, cyl2, axis2 = prescription_inputs("t3_p2")
 
         st.markdown("<br>", unsafe_allow_html=True)
 
@@ -634,12 +634,12 @@ with tab4:
     with st.container(border=True):
 
         st.markdown("**PRESCRIPTION 1**")
-        sphere1, cyl1, axis1 = prescription_inputs("")
+        sphere1, cyl1, axis1 = prescription_inputs("t4_p1")
 
         st.divider()
 
         st.markdown("**PRESCRIPTION 2**")
-        sphere2, cyl2, axis2 = prescription_inputs("")
+        sphere2, cyl2, axis2 = prescription_inputs("t4_p2")
 
         st.markdown("<br>", unsafe_allow_html=True)
 
