@@ -488,7 +488,7 @@ def prescription_inputs(prefix):
 
     with c1:
         sphere = st.number_input(
-            f"Sphere {prefix}",
+            f"Sphere ",
             value=-2.00,
             step=0.25,
             key=f"{prefix}_sphere"
@@ -496,7 +496,7 @@ def prescription_inputs(prefix):
 
     with c2:
         cyl = st.number_input(
-            f"Cylinder {prefix}",
+            f"Cylinder ",
             value=-1.00,
             step=0.25,
             key=f"{prefix}_cyl"
@@ -504,7 +504,7 @@ def prescription_inputs(prefix):
 
     with c3:
         axis = st.number_input(
-            f"Axis {prefix}",
+            f"Axis ",
             min_value=0,
             max_value=180,
             value=45,
